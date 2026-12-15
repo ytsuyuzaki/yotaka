@@ -1,6 +1,9 @@
 import electronPath from 'electron'
 import { _electron as electron } from 'playwright'
 import { spawnSync } from 'child_process'
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
 
 function electronEnv () {
   const env = { ...process.env }
@@ -26,8 +29,10 @@ export default {
   async afterEach () {
     this.timeout(10000)
 
-    if (this.app) {
-      await this.app.close()
+    try {
+      if (this.app) await this.app.close()
+    } finally {
+      if (this.userData) fs.rmSync(this.userData, { recursive: true, force: true })
     }
   },
   async beforeEach () {
@@ -36,16 +41,18 @@ export default {
       this.skip()
     }
 
-    try {
-      this.app = await electron.launch({
-        executablePath: electronPath,
-        args: ['dist/electron/main.js'],
-        env: electronEnv(),
-        timeout: 10000
-      })
-    } catch (err) {
-      process.stderr.write(`Skipping Electron e2e tests: ${err.message}\n`)
-      this.skip()
-    }
+    this.userData = fs.mkdtempSync(path.join(os.tmpdir(), 'yotaka-e2e-'))
+    const media = path.join(this.userData, 'media [test]')
+    fs.mkdirSync(media)
+    fs.writeFileSync(path.join(media, 'episode.mp3'), 'test')
+    fs.writeFileSync(path.join(media, '.hidden.mp3'), 'test')
+    fs.writeFileSync(path.join(this.userData, 'config.json'), JSON.stringify({ media: { path: media } }))
+
+    this.app = await electron.launch({
+      executablePath: electronPath,
+      args: [`--user-data-dir=${this.userData}`, 'dist/electron/main.js'],
+      env: electronEnv(),
+      timeout: 10000
+    })
   }
 }
