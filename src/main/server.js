@@ -1,14 +1,11 @@
 import express from 'express'
-import Podcast from 'podcast'
+import { Podcast } from 'podcast'
 import path from 'path'
-import util from 'util'
 import Store from 'electron-store'
 import log from 'electron-log'
 import fs from 'fs'
 import { buildMediaList } from './feed-utils'
 // import { getAudioDurationInSeconds } from 'get-audio-duration'
-
-const glob = util.promisify(require('glob'))
 
 const store = new Store()
 
@@ -37,7 +34,11 @@ app.get('/rss.xml', async function (req, res) {
       itunesAuthor: 'yotaka'
     })
 
-    const files = await glob(path.join(store.get('media.path'), '*.*'))
+    const mediaPath = store.get('media.path')
+    const files = await Array.fromAsync(
+      fs.promises.glob('*.*', { cwd: mediaPath }),
+      name => path.join(mediaPath, name)
+    )
 
     const list = buildMediaList(files, __url, fs.statSync)
 
