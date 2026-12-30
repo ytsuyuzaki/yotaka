@@ -7,7 +7,7 @@ const webpack = require('webpack')
 
 const CopyWebpackPlugin = require('copy-webpack-plugin')
 const MiniCssExtractPlugin = require('mini-css-extract-plugin')
-const HtmlWebpackPlugin = require('html-webpack-plugin')
+const SimpleHtmlPlugin = require('./html-plugin')
 const { VueLoaderPlugin } = require('vue-loader')
 
 let webConfig = {
@@ -78,14 +78,10 @@ let webConfig = {
   plugins: [
     new VueLoaderPlugin(),
     new MiniCssExtractPlugin({filename: 'styles.css'}),
-    new HtmlWebpackPlugin({
+    new SimpleHtmlPlugin({
       filename: 'index.html',
-      template: path.resolve(__dirname, '../src/index.ejs'),
-      minify: {
-        collapseWhitespace: true,
-        removeAttributeQuotes: true,
-        removeComments: true
-      },
+      isBrowser: true,
+      isDevelopment: process.env.NODE_ENV !== 'production',
       nodeModules: false
     }),
     new webpack.DefinePlugin({
